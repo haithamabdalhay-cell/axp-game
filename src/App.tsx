@@ -37,6 +37,7 @@ import { SalesChallengeArena } from './components/SalesChallengeArena';
 import { RosterSidebar } from './components/RosterSidebar';
 import { RoundLogView } from './components/RoundLogView';
 import { SettingsView } from './components/SettingsView';
+import stageBackdrop from './assets/images/axp_stage_backdrop_1796570303744.jpg';
 
 const PARTICIPANTS_STORAGE_KEY = 'axp_games_participants_v1';
 const RECORDS_STORAGE_KEY = 'axp_games_records_v1';
@@ -480,7 +481,7 @@ export default function App() {
       {/* Subtle Ambient Architectural Stage Backdrop */}
       <div className="pointer-events-none fixed inset-0 z-0">
         <img
-          src="/src/assets/images/axp_stage_backdrop_1796570303744.jpg"
+          src={stageBackdrop}
           alt=""
           aria-hidden="true"
           referrerPolicy="no-referrer"

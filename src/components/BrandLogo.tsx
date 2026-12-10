@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
+import defaultAxpLogo from '../assets/images/axp_group_logo.png';
 
-const DEFAULT_AXP_LOGO = '/src/assets/images/axp_group_logo.png';
+const DEFAULT_AXP_LOGO = defaultAxpLogo;
 
 interface BrandLogoProps {
   logoUrl: string | null;

@@ -6,7 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    base: '/axp-game/',
+    base: process.env.GITHUB_ACTIONS ? '/axp-game/' : './',
     plugins: [
       react(),
       tailwindcss(),
