@@ -27,7 +27,13 @@ import type {
   RosterFilter,
   SalesMatchup,
 } from './types';
-import { DEFAULT_PARTICIPANTS, GAME_PROMPTS } from './data/gamesData';
+import {
+  DEFAULT_PARTICIPANTS,
+  GAME_PROMPTS,
+  SALES_CHALLENGE_RULES,
+  type SalesRuleItem,
+} from './data/gamesData';
+import type { ParsedExcelSyncData } from './utils/excelSync';
 import { translations } from './i18n';
 import { BrandLogo } from './components/BrandLogo';
 import { NamesWheel } from './components/NamesWheel';
@@ -40,6 +46,8 @@ import { SettingsView } from './components/SettingsView';
 import stageBackdrop from './assets/images/axp_stage_backdrop_1796570303744.jpg';
 
 const PARTICIPANTS_STORAGE_KEY = 'axp_games_participants_v1';
+const PROMPTS_STORAGE_KEY = 'axp_games_prompts_v1';
+const SALES_RULES_STORAGE_KEY = 'axp_games_sales_rules_v1';
 const RECORDS_STORAGE_KEY = 'axp_games_records_v1';
 const USED_PROMPTS_STORAGE_KEY = 'axp_games_used_prompts_v1';
 const LOGO_STORAGE_KEY = 'axp_games_logo_v1';
@@ -76,6 +84,28 @@ function loadStoredUsedPrompts(): string[] {
   }
 }
 
+function loadStoredPrompts(): GamePrompt[] {
+  try {
+    const raw = localStorage.getItem(PROMPTS_STORAGE_KEY);
+    if (!raw) return GAME_PROMPTS;
+    const parsed = JSON.parse(raw) as GamePrompt[];
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : GAME_PROMPTS;
+  } catch {
+    return GAME_PROMPTS;
+  }
+}
+
+function loadStoredSalesRules(): SalesRuleItem[] {
+  try {
+    const raw = localStorage.getItem(SALES_RULES_STORAGE_KEY);
+    if (!raw) return SALES_CHALLENGE_RULES;
+    const parsed = JSON.parse(raw) as SalesRuleItem[];
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : SALES_CHALLENGE_RULES;
+  } catch {
+    return SALES_CHALLENGE_RULES;
+  }
+}
+
 export default function App() {
   const [lang, setLang] = useState<Language>(() => {
     try {
@@ -91,6 +121,10 @@ export default function App() {
 
   const [participants, setParticipants] = useState<Participant[]>(() =>
     loadStoredParticipants()
+  );
+  const [prompts, setPrompts] = useState<GamePrompt[]>(() => loadStoredPrompts());
+  const [salesRules, setSalesRules] = useState<SalesRuleItem[]>(() =>
+    loadStoredSalesRules()
   );
   const [records, setRecords] = useState<PlayedRecord[]>(() => loadStoredRecords());
   const [usedPromptIdsList, setUsedPromptIdsList] = useState<string[]>(() =>
@@ -148,6 +182,22 @@ export default function App() {
       // Ignore
     }
   }, [participants]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PROMPTS_STORAGE_KEY, JSON.stringify(prompts));
+    } catch {
+      // Ignore
+    }
+  }, [prompts]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SALES_RULES_STORAGE_KEY, JSON.stringify(salesRules));
+    } catch {
+      // Ignore
+    }
+  }, [salesRules]);
 
   useEffect(() => {
     try {
@@ -243,14 +293,14 @@ export default function App() {
   // Active prompt deck for the selected solo game category
   const activeDeck = useMemo(() => {
     if (gameType === 'sales_challenge') return [];
-    return GAME_PROMPTS.filter((prompt) => {
+    return prompts.filter((prompt) => {
       if (prompt.gameType !== gameType) return false;
       if (gameType === 'mystery' && mysterySub !== 'all') {
         return prompt.subCategory === mysterySub;
       }
       return true;
     });
-  }, [gameType, mysterySub]);
+  }, [prompts, gameType, mysterySub]);
 
   const unusedDeckCount = useMemo(
     () => activeDeck.filter((p) => !usedPromptIds.has(p.id)).length,
@@ -416,6 +466,25 @@ export default function App() {
 
   const handleRestoreDefaultRoster = () => {
     setParticipants(DEFAULT_PARTICIPANTS);
+  };
+
+  const handleApplyExcelData = (data: ParsedExcelSyncData) => {
+    if (data.participants && data.participants.length > 0) {
+      setParticipants(data.participants);
+    }
+    if (data.prompts && data.prompts.length > 0) {
+      setPrompts(data.prompts);
+      setUsedPromptIdsList([]);
+    }
+    if (data.salesRules && data.salesRules.length > 0) {
+      setSalesRules(data.salesRules);
+    }
+  };
+
+  const handleRestoreDefaultContent = () => {
+    setPrompts(GAME_PROMPTS);
+    setSalesRules(SALES_CHALLENGE_RULES);
+    setUsedPromptIdsList([]);
   };
 
   const handleUndoRecord = (recordId: string) => {
@@ -686,6 +755,7 @@ export default function App() {
                   <SalesChallengeArena
                     managers={managers}
                     salesMembers={salesMembers}
+                    rules={salesRules}
                     playedManagerIds={playedManagerIds}
                     playedSalesIds={playedSalesIds}
                     muted={muted}
@@ -789,6 +859,8 @@ export default function App() {
             <SettingsView
               t={t}
               participants={participants}
+              prompts={prompts}
+              salesRules={salesRules}
               customLogoUrl={customLogoUrl}
               eventTitle={eventTitle}
               onAddParticipant={handleAddParticipant}
@@ -796,6 +868,8 @@ export default function App() {
               onToggleActive={handleToggleParticipantActive}
               onRemoveParticipant={handleRemoveParticipant}
               onRestoreDefaultRoster={handleRestoreDefaultRoster}
+              onApplyExcelData={handleApplyExcelData}
+              onRestoreDefaultContent={handleRestoreDefaultContent}
               onUploadLocalLogo={handleUploadLocalLogo}
               onClearLocalLogo={handleClearLocalLogo}
               onEventTitleChange={setEventTitle}

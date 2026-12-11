@@ -141,6 +141,14 @@ export interface Translations {
   removeLocalLogo: string;
   eventTitleLabel: string;
   eventTitlePlaceholder: string;
+  excelSyncTitle: string;
+  excelSyncDesc: string;
+  downloadExcelBtn: string;
+  uploadExcelBtn: string;
+  restoreDefaultContentBtn: string;
+  excelSyncSummaryLabel: string;
+  excelUploadSuccess: string;
+  excelUploadError: string;
 }
 
 const en: Translations = {
@@ -275,6 +283,15 @@ const en: Translations = {
   removeLocalLogo: 'Restore Official AXP Logo',
   eventTitleLabel: 'Stage Event Title',
   eventTitlePlaceholder: 'AXP New Year Celebration',
+  excelSyncTitle: 'Export & Edit Data in Excel (.xlsx)',
+  excelSyncDesc:
+    'Download all participant names, challenges, questions, and Sales Challenge rules as one Excel file, edit them on your device, and upload the file back here.',
+  downloadExcelBtn: 'Download Excel (.xlsx)',
+  uploadExcelBtn: 'Upload Edited Excel',
+  restoreDefaultContentBtn: 'Restore Default Challenges & Rules',
+  excelSyncSummaryLabel: 'Current data',
+  excelUploadSuccess: 'Excel data applied successfully',
+  excelUploadError: 'Could not read valid Participants, Challenges, or Rules sheets from this file.',
 };
 
 const ar: Translations = {
@@ -409,6 +426,15 @@ const ar: Translations = {
   removeLocalLogo: 'استعادة شعار AXP الرسمي',
   eventTitleLabel: 'عنوان الاحتفالية على المنصة',
   eventTitlePlaceholder: 'AXP New Year Celebration',
+  excelSyncTitle: 'تصدير وتعديل المعلومات عبر ملف Excel',
+  excelSyncDesc:
+    'نزّل جميع الأسماء والتحديات والأسئلة وقواعد تحدي المبيعات في ملف Excel واحد، عدّل عليه كما تريد، ثم ارفعه مجدداً لتحديث المنصة فوراً.',
+  downloadExcelBtn: 'تحميل ملف Excel (.xlsx)',
+  uploadExcelBtn: 'رفع ملف Excel المعدّل',
+  restoreDefaultContentBtn: 'استعادة التحديات والقواعد الافتراضية',
+  excelSyncSummaryLabel: 'البيانات الحالية',
+  excelUploadSuccess: 'تم تحديث البيانات من ملف Excel بنجاح',
+  excelUploadError: 'تعذر قراءة بيانات صالحة (أسماء أو تحديات أو قواعد) من هذا الملف.',
 };
 
 export const translations: Record<Language, Translations> = { en, ar };

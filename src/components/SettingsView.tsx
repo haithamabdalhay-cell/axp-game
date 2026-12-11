@@ -1,6 +1,8 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import * as XLSX from 'xlsx';
 import {
+  Download,
+  FileSpreadsheet,
   ImagePlus,
   Plus,
   RotateCcw,
@@ -8,13 +10,21 @@ import {
   Upload,
   Users,
 } from 'lucide-react';
-import type { Participant, ParticipantGroup } from '../types';
+import type { GamePrompt, Participant, ParticipantGroup } from '../types';
+import type { SalesRuleItem } from '../data/gamesData';
 import type { Translations } from '../i18n';
 import { BrandLogo } from './BrandLogo';
+import {
+  exportAllDataToExcel,
+  parseUploadedExcelData,
+  type ParsedExcelSyncData,
+} from '../utils/excelSync';
 
 interface SettingsViewProps {
   t: Translations;
   participants: Participant[];
+  prompts: GamePrompt[];
+  salesRules: SalesRuleItem[];
   customLogoUrl: string | null;
   eventTitle: string;
   onAddParticipant: (name: string, group: ParticipantGroup) => void;
@@ -22,6 +32,8 @@ interface SettingsViewProps {
   onToggleActive: (id: string) => void;
   onRemoveParticipant: (id: string) => void;
   onRestoreDefaultRoster: () => void;
+  onApplyExcelData: (data: ParsedExcelSyncData) => void;
+  onRestoreDefaultContent: () => void;
   onUploadLocalLogo: (dataUrl: string) => void;
   onClearLocalLogo: () => void;
   onEventTitleChange: (title: string) => void;
@@ -30,6 +42,8 @@ interface SettingsViewProps {
 export function SettingsView({
   t,
   participants,
+  prompts,
+  salesRules,
   customLogoUrl,
   eventTitle,
   onAddParticipant,
@@ -37,6 +51,8 @@ export function SettingsView({
   onToggleActive,
   onRemoveParticipant,
   onRestoreDefaultRoster,
+  onApplyExcelData,
+  onRestoreDefaultContent,
   onUploadLocalLogo,
   onClearLocalLogo,
   onEventTitleChange,
@@ -47,6 +63,38 @@ export function SettingsView({
     type: 'success' | 'error';
     msg: string;
   } | null>(null);
+  const [excelSyncFeedback, setExcelSyncFeedback] = useState<{
+    type: 'success' | 'error';
+    msg: string;
+  } | null>(null);
+
+  const handleExcelDownload = () => {
+    exportAllDataToExcel(participants, prompts, salesRules);
+  };
+
+  const handleExcelUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setExcelSyncFeedback(null);
+    try {
+      const parsed = await parseUploadedExcelData(file);
+      onApplyExcelData(parsed);
+
+      const parts: string[] = [];
+      if (parsed.participants) parts.push(`${parsed.participants.length} ${t.rosterTitle}`);
+      if (parsed.prompts) parts.push(`${parsed.prompts.length} ${t.previewPromptsBtn}`);
+      if (parsed.salesRules) parts.push(`${parsed.salesRules.length} ${t.rulesModalTitle}`);
+
+      setExcelSyncFeedback({
+        type: 'success',
+        msg: `${t.excelUploadSuccess}${parts.length > 0 ? ` (${parts.join(' · ')})` : ''}`,
+      });
+    } catch {
+      setExcelSyncFeedback({ type: 'error', msg: t.excelUploadError });
+    }
+  };
 
   const handleAddSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -138,6 +186,82 @@ export function SettingsView({
           {t.settingsTitle}
         </h1>
         <p className="mt-1.5 text-sm text-[#94A3B8]">{t.settingsSubtitle}</p>
+      </div>
+
+      {/* Full Excel Export & Re-Upload Card */}
+      <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#101522] p-6 space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <FileSpreadsheet className="mt-0.5 h-5 w-5 shrink-0 text-[#D4AF37]" />
+            <div>
+              <h2 className="font-display text-base font-bold text-[#F8FAFC]">
+                {t.excelSyncTitle}
+              </h2>
+              <p className="mt-1 text-xs sm:text-sm text-[#94A3B8]">{t.excelSyncDesc}</p>
+            </div>
+          </div>
+
+          <div className="shrink-0 text-xs font-medium text-[#CBD5E1] whitespace-nowrap">
+            {t.excelSyncSummaryLabel}:{' '}
+            <span className="font-mono-num font-bold text-[#F3D37A]">
+              {participants.length}
+            </span>{' '}
+            ·{' '}
+            <span className="font-mono-num font-bold text-[#F3D37A]">
+              {prompts.length}
+            </span>{' '}
+            ·{' '}
+            <span className="font-mono-num font-bold text-[#F3D37A]">
+              {salesRules.length}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleExcelDownload}
+            className="gold-cta inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold whitespace-nowrap"
+          >
+            <Download className="h-4 w-4" />
+            <span>{t.downloadExcelBtn}</span>
+          </button>
+
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#D4AF37]/45 bg-[#080B12] px-5 py-2.5 text-xs font-bold text-[#F3D37A] transition-colors hover:bg-[#D4AF37]/15 whitespace-nowrap">
+            <Upload className="h-4 w-4" />
+            <span>{t.uploadExcelBtn}</span>
+            <input
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              onChange={handleExcelUpload}
+              className="hidden"
+            />
+          </label>
+
+          <button
+            type="button"
+            onClick={() => {
+              onRestoreDefaultContent();
+              setExcelSyncFeedback(null);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#080B12] px-4 py-2.5 text-xs font-semibold text-[#CBD5E1] transition-colors hover:border-[#D4AF37]/40 hover:text-[#F3D37A] whitespace-nowrap"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>{t.restoreDefaultContentBtn}</span>
+          </button>
+        </div>
+
+        {excelSyncFeedback && (
+          <div
+            className={`rounded-xl border px-4 py-2.5 text-xs font-medium ${
+              excelSyncFeedback.type === 'success'
+                ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200'
+                : 'border-red-500/35 bg-red-500/10 text-red-200'
+            }`}
+          >
+            {excelSyncFeedback.msg}
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

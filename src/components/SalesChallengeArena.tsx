@@ -22,12 +22,13 @@ import type {
   SalesMatchup,
 } from '../types';
 import type { Translations } from '../i18n';
-import { SALES_CHALLENGE_RULES } from '../data/gamesData';
+import type { SalesRuleItem } from '../data/gamesData';
 import { playCountdownChime, playTickSound, playWinFanfare } from '../utils/sound';
 
 interface SalesChallengeArenaProps {
   managers: Participant[];
   salesMembers: Participant[];
+  rules: SalesRuleItem[];
   playedManagerIds: Set<string>;
   playedSalesIds: Set<string>;
   muted: boolean;
@@ -64,6 +65,7 @@ function pickRandomFromPool(
 export function SalesChallengeArena({
   managers,
   salesMembers,
+  rules,
   playedManagerIds,
   playedSalesIds,
   muted,
@@ -459,7 +461,7 @@ export function SalesChallengeArena({
             {t.rulesModalTitle}
           </h3>
           <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            {SALES_CHALLENGE_RULES.map((rule, idx) => (
+            {rules.map((rule, idx) => (
               <div
                 key={rule.id}
                 className="rounded-xl border border-white/8 bg-[#101522]/85 p-4"
